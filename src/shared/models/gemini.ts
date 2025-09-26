@@ -15,6 +15,7 @@ interface Options {
   topP?: number
   maxTokens?: number
   stream?: boolean
+  dynamicThinking?: boolean
 }
 
 export default class Gemeni extends AbstractAISDKModel {
@@ -56,12 +57,18 @@ export default class Gemeni extends AbstractAISDKModel {
     const isModelSupportThinking = this.isSupportReasoning()
     let providerParams = {} as GoogleGenerativeAIProviderOptions
     if (isModelSupportThinking) {
+      const thinkingConfig: any = {
+        ...(options.providerOptions?.google?.thinkingConfig || {}),
+        includeThoughts: true,
+      }
+
+      if (this.options.dynamicThinking) {
+        thinkingConfig.thinkingBudget = -1
+      }
+
       providerParams = {
         ...(options.providerOptions?.google || {}),
-        thinkingConfig: {
-          ...(options.providerOptions?.google?.thinkingConfig || {}),
-          includeThoughts: true,
-        },
+        thinkingConfig,
       }
     }
 
