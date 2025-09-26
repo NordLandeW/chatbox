@@ -512,6 +512,11 @@ function GoogleProviderConfig({
 }) {
   const { t } = useTranslation()
   const providerOptions = settings?.providerOptions?.google || {}
+  // 默认开启 Dynamic Thinking（当未显式设置时）
+  const dynamicThinking =
+    providerOptions.thinkingConfig?.thinkingBudget !== undefined
+      ? providerOptions.thinkingConfig.thinkingBudget === -1
+      : true
 
   const handleConfigChange = (config: { budgetTokens: number; enabled: boolean }) => {
     onSettingsChange({
@@ -521,15 +526,38 @@ function GoogleProviderConfig({
     })
   }
 
+  const handleDynamicThinkingChange = (checked: boolean) => {
+    onSettingsChange({
+      providerOptions: {
+        google: {
+          thinkingConfig: {
+            thinkingBudget: checked ? -1 : 0,
+            includeThoughts: checked,
+          },
+        },
+      },
+    })
+  }
+
   return (
-    <ThinkingBudgetConfig
-      currentBudgetTokens={providerOptions.thinkingConfig?.thinkingBudget || 0}
-      isEnabled={(providerOptions.thinkingConfig?.thinkingBudget || 0) > 0}
-      onConfigChange={handleConfigChange}
-      tooltipText={t('Thinking Budget only works for 2.0 or later models')}
-      minValue={0}
-      maxValue={10000}
-    />
+    <Stack>
+      <Flex align="center" justify="space-between" gap="xs">
+        <Text size="sm" fw="600">
+          {t('Dynamic Thinking')}
+        </Text>
+        <Switch checked={dynamicThinking} onChange={(v) => handleDynamicThinkingChange(v.target.checked)} />
+      </Flex>
+      {!dynamicThinking && (
+        <ThinkingBudgetConfig
+          currentBudgetTokens={providerOptions.thinkingConfig?.thinkingBudget || 0}
+          isEnabled={(providerOptions.thinkingConfig?.thinkingBudget || 0) > 0}
+          onConfigChange={handleConfigChange}
+          tooltipText={t('Thinking Budget only works for 2.0 or later models')}
+          minValue={0}
+          maxValue={10000}
+        />
+      )}
+    </Stack>
   )
 }
 
