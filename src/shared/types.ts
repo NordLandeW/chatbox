@@ -171,6 +171,7 @@ export type ProviderOptions = {
   claude?: Partial<ClaudeParams>
   openai?: Partial<OpenAIParams>
   google?: Partial<GoogleParams>
+  'openai-compatible'?: Partial<OpenAIParams>
 }
 
 export type SessionSettings = Partial<{

@@ -6,6 +6,8 @@ import AbstractAISDKModel from './abstract-ai-sdk'
 import type { ModelInterface } from './types'
 import { createFetchWithProxy, fetchRemoteModels } from './utils/fetch-proxy'
 
+import { ProviderOptions } from 'src/shared/types'
+
 export interface OpenAICompatibleSettings {
   apiKey: string
   apiHost: string
@@ -15,6 +17,7 @@ export interface OpenAICompatibleSettings {
   useProxy?: boolean
   maxTokens?: number
   stream?: boolean
+  providerOptions?: ProviderOptions
 }
 
 export default abstract class OpenAICompatible extends AbstractAISDKModel implements ModelInterface {
@@ -32,6 +35,7 @@ export default abstract class OpenAICompatible extends AbstractAISDKModel implem
       temperature: this.options.temperature,
       topP: this.options.topP,
       maxTokens: this.options.maxTokens,
+      reasoningEffort: this.options.providerOptions?.['openai-compatible']?.reasoningEffort,
     }
   }
 
@@ -44,7 +48,20 @@ export default abstract class OpenAICompatible extends AbstractAISDKModel implem
       name: this.name,
       apiKey: this.options.apiKey,
       baseURL: this.options.apiHost,
-      fetch: createFetchWithProxy(this.options.useProxy, this.dependencies),
+      fetch: createFetchWithProxy(this.options.useProxy, this.dependencies, (options) => {
+        if (options.body && typeof options.body === 'string') {
+          try {
+            const body = JSON.parse(options.body)
+            if (this.options.providerOptions?.['openai-compatible']?.reasoningEffort) {
+              body.reasoning.effort = this.options.providerOptions?.['openai-compatible']?.reasoningEffort
+            }
+            options.body = JSON.stringify(body)
+          } catch (e) {
+            console.error('Failed to parse and modify request body:', e)
+          }
+        }
+        return options
+      }),
     })
   }
 

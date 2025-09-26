@@ -5,18 +5,28 @@ import { ApiError } from '../errors'
  * Creates a fetch function that uses proxy when enabled,
  * or falls back to apiRequest for mobile CORS handling
  */
-export function createFetchWithProxy(useProxy: boolean | undefined, dependencies: ModelDependencies) {
+export function createFetchWithProxy(
+  useProxy: boolean | undefined,
+  dependencies: ModelDependencies,
+  optionsModifier?: (options: RequestInit) => RequestInit
+) {
   return async (url: RequestInfo | URL, init?: RequestInit) => {
-    const method = init?.method || 'GET'
-    const headers = (init?.headers as Record<string, string>) || {}
+    let modifiedInit = init ? { ...init } : {}
+
+    if (optionsModifier) {
+      modifiedInit = optionsModifier(modifiedInit)
+    }
+
+    const method = modifiedInit.method || 'GET'
+    const headers = (modifiedInit.headers as Record<string, string>) || {}
 
     if (method === 'POST') {
       const response = await dependencies.request.apiRequest({
         url: url.toString(),
         method: 'POST',
         headers,
-        body: init?.body,
-        signal: init?.signal || undefined,
+        body: modifiedInit.body,
+        signal: modifiedInit.signal || undefined,
         useProxy,
       })
       return response
@@ -25,7 +35,7 @@ export function createFetchWithProxy(useProxy: boolean | undefined, dependencies
         url: url.toString(),
         method: 'GET',
         headers,
-        signal: init?.signal || undefined,
+        signal: modifiedInit.signal || undefined,
         useProxy,
       })
       return response

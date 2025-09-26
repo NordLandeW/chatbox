@@ -1,6 +1,6 @@
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { extractReasoningMiddleware, wrapLanguageModel } from 'ai'
-import type { ProviderModelInfo } from '../types'
+import type { ProviderModelInfo, ProviderOptions } from '../types'
 import type { ModelDependencies } from '../types/adapters'
 import { normalizeOpenAIApiHostAndPath } from '../utils/llm_utils'
 import AbstractAISDKModel from './abstract-ai-sdk'
@@ -17,6 +17,7 @@ interface Options {
   maxTokens?: number
   stream?: boolean
   useProxy?: boolean
+  providerOptions?: ProviderOptions
 }
 
 type FetchFunction = typeof globalThis.fetch
@@ -36,6 +37,7 @@ export default class CustomOpenAI extends AbstractAISDKModel {
       topP: this.options.topP,
       maxTokens: this.options.maxTokens,
       stream: this.options.stream,
+      reasoningEffort: this.options.providerOptions?.['openai-compatible']?.reasoningEffort,
     }
   }
 
@@ -65,7 +67,21 @@ export default class CustomOpenAI extends AbstractAISDKModel {
   protected getChatModel(options: CallChatCompletionOptions) {
     const { apiHost, apiPath } = this.options
     const provider = this.getProvider(options, async (_input, init) => {
-      return createFetchWithProxy(this.options.useProxy, this.dependencies)(`${apiHost}${apiPath}`, init)
+      return createFetchWithProxy(this.options.useProxy, this.dependencies, (options) => {
+        if (options.body && typeof options.body === 'string') {
+          try {
+            const body = JSON.parse(options.body)
+            if (this.options.providerOptions?.['openai-compatible']?.reasoningEffort) {
+              body.reasoning = {}
+              body.reasoning.effort = this.options.providerOptions?.['openai-compatible']?.reasoningEffort
+            }
+            options.body = JSON.stringify(body)
+          } catch (e) {
+            console.error('Failed to parse and modify request body:', e)
+          }
+        }
+        return options
+      })(`${apiHost}${apiPath}`, init)
     })
     return wrapLanguageModel({
       model: provider.languageModel(this.options.model.modelId),

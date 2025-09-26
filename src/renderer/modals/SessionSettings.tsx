@@ -503,6 +503,73 @@ function OpenAIProviderConfig({
   )
 }
 
+function OpenAICompatibleProviderConfig({
+  settings,
+  onSettingsChange,
+}: {
+  settings: SessionSettings
+  onSettingsChange: (data: Session['settings']) => void
+}) {
+  const { t } = useTranslation()
+  const providerOptions = settings?.providerOptions?.['openai-compatible'] || {}
+
+  // Memoize options to prevent recreation on every render
+  const reasoningEffortOptions = useMemo(
+    () => [
+      { label: t('Disabled'), value: 'null' },
+      { label: t('Low'), value: 'low' },
+      { label: t('Medium'), value: 'medium' },
+      { label: t('High'), value: 'high' },
+    ],
+    [t]
+  )
+
+  const handleReasoningEffortChange = useCallback(
+    (value: string) => {
+      const reasoningEffort = value === 'null' ? null : (value as 'low' | 'medium' | 'high')
+      onSettingsChange({
+        providerOptions: {
+          'openai-compatible': { reasoningEffort },
+        },
+      })
+    },
+    [onSettingsChange]
+  )
+
+  // Simplify value calculation to avoid instability
+  const currentValue = useMemo(() => {
+    const effort = providerOptions.reasoningEffort
+    return effort === null || effort === undefined ? 'null' : effort
+  }, [providerOptions.reasoningEffort])
+
+  return (
+    <Stack gap="md">
+      <Flex align="center" gap="xs">
+        <Text size="sm" fw="600">
+          {t('Thinking Effort')}
+        </Text>
+        <Tooltip
+          label={t('Thinking Effort only works for reasoning models')}
+          withArrow={true}
+          maw={320}
+          className="!whitespace-normal"
+          zIndex={3000}
+          events={{ hover: true, focus: true, touch: true }}
+        >
+          <IconInfoCircle size={20} className="text-[var(--mantine-color-chatbox-tertiary-text)]" />
+        </Tooltip>
+      </Flex>
+
+      <SegmentedControl
+        key="reasoning-effort-control"
+        value={currentValue}
+        onChange={handleReasoningEffortChange}
+        data={reasoningEffortOptions}
+      />
+    </Stack>
+  )
+}
+
 function GoogleProviderConfig({
   settings,
   onSettingsChange,
@@ -676,6 +743,9 @@ export function ChatConfig({
         )}
         {settings?.provider === ModelProviderEnum.Gemini && (
           <GoogleProviderConfig settings={settings} onSettingsChange={onSettingsChange} />
+        )}
+        {settings?.provider?.startsWith('custom-provider') && (
+          <OpenAICompatibleProviderConfig settings={settings} onSettingsChange={onSettingsChange} />
         )}
       </Stack>
     </Stack>

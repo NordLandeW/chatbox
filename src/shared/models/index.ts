@@ -283,6 +283,7 @@ export function getModel(setting: Settings, config: Config, dependencies: ModelD
             maxTokens: setting.maxTokens,
             stream: setting.stream,
             useProxy: providerSetting.useProxy,
+            providerOptions: setting.providerOptions,
           },
           dependencies
         )
